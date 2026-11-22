@@ -195,7 +195,7 @@ export function EditSheet({ form, closing, today, defaultLead, seriesFreq, origi
         <div className="field" role="group" aria-labelledby="ed-rep-l">
           <span id="ed-rep-l" className="field-label">重複</span>
           <div className="chips">
-            {([['none', '不重複'], ['weekly', '每週'], ['monthly', '每月']] as const).map(([v, label]) => (
+            {([['none', '不重複'], ['daily', '每日'], ['weekly', '每週'], ['monthly', '每月']] as const).map(([v, label]) => (
               <button key={v} type="button" className="chip" aria-pressed={form.repeat === v} onClick={() => onChange({ repeat: v })}>
                 {label}
               </button>

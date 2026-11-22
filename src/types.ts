@@ -3,7 +3,7 @@ export type Tag = '全部' | Category | '已完成';
 /** '' = 不設時間；'上午'／'下午'；'HH:mm' = 指定時間 */
 export type TimeValue = '' | '上午' | '下午' | `${string}:${string}`;
 
-export type RepeatFreq = 'weekly' | 'monthly';
+export type RepeatFreq = 'daily' | 'weekly' | 'monthly';
 
 /** 重複事項：同一組（seriesId）的每一次都是獨立的一筆事項，各自完成、各自刪除 */
 export interface Repeat {

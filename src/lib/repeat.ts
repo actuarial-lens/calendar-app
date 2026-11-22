@@ -7,8 +7,10 @@ import type { Category, Repeat, RepeatFreq, SeriesTpl, Task, TimeValue } from '.
 
 /** 一次最多往後排到幾天之後；每週約 9 筆、每月約 2 筆 */
 export const REPEAT_HORIZON_DAYS = 60;
+/** 每日重複只排 30 天（約 30 筆），不然一組就有 60 筆 */
+export const DAILY_HORIZON_DAYS = 30;
 
-export const REPEAT_LABEL: Record<RepeatFreq, string> = { weekly: '每週', monthly: '每月' };
+export const REPEAT_LABEL: Record<RepeatFreq, string> = { daily: '每日', weekly: '每週', monthly: '每月' };
 
 function daysInMonth(y: number, m0: number): number {
   return new Date(y, m0 + 1, 0).getDate();
@@ -16,11 +18,18 @@ function daysInMonth(y: number, m0: number): number {
 
 /**
  * 重複的日期（只回傳 after 之後、to 之前（含）、且不超過 until 的）。
- * 每週：起始日加 7 的倍數。每月：每個月的同一個「幾號」，沒有那天就用月底（31 號 → 2 月 28／29 日）。
+ * 每日：起始日之後每天一筆。每週：起始日加 7 的倍數。每月：每個月的同一個「幾號」，沒有那天就用月底（31 號 → 2 月 28／29 日）。
  */
 export function occurrenceDates(anchor: string, freq: RepeatFreq, after: string, to: string, until?: string): string[] {
   const end = until && until < to ? until : to;
   const out: string[] = [];
+  if (freq === 'daily') {
+    let d = anchor;
+    // 直接跳到 after 附近，不要從很久以前一天天算
+    if (d < after) d = after;
+    for (; d <= end; d = addDays(d, 1)) if (d > after && d >= anchor) out.push(d);
+    return out;
+  }
   if (freq === 'weekly') {
     let d = anchor;
     // 直接跳到 after 附近，不要從很久以前一步步算
@@ -59,10 +68,10 @@ export function planRepeats(tasks: Task[], today: string, now: number, newId: ()
     const cur = latest.get(t.repeat.seriesId);
     if (!cur || t.repeat.occurrence > cur.repeat!.occurrence) latest.set(t.repeat.seriesId, t);
   }
-  const horizon = addDays(today, REPEAT_HORIZON_DAYS);
   const added: Task[] = [];
   for (const last of latest.values()) {
     const r = last.repeat!;
+    const horizon = addDays(today, r.freq === 'daily' ? DAILY_HORIZON_DAYS : REPEAT_HORIZON_DAYS);
     // 整組的設定存在 repeat.tpl；舊資料沒有才看最後一筆
     const tpl = r.tpl ?? tplOf(last);
     const after = r.occurrence > addDays(today, -1) ? r.occurrence : addDays(today, -1);
@@ -168,6 +177,7 @@ export function deleteSeries(all: Task[], t: Task, now: number): Action {
 /** 面板上的提示：這個設定實際會排在哪幾天 */
 export function repeatHint(freq: RepeatFreq, date: string): string {
   const d = parseISO(date);
+  if (freq === 'daily') return '每天重複';
   if (freq === 'weekly') return `每${'日一二三四五六'[d.getDay()]}重複`;
   const day = d.getDate();
   return day > 28 ? `每月 ${day} 日重複，沒有那天的月份改在月底` : `每月 ${day} 日重複`;
